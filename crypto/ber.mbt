@@ -15,21 +15,23 @@
 // X.690 encoding format
 
 ///|
+#derive(Debug)
 pub(all) enum X690Construction {
   Primitive
   Constructed
-} derive(Show)
+}
 
 ///|
+#derive(Debug)
 pub(all) enum X690Class {
   Universal
   Application
   ContextSpecific
   Private
-} derive(Show)
+}
 
 ///|
-fn X690Construction::from_int(value : Int) -> X690Construction {
+fn X690Construction::from_int(value : Int32) -> X690Construction {
   match value {
     0 => Primitive
     1 => Constructed
@@ -38,7 +40,7 @@ fn X690Construction::from_int(value : Int) -> X690Construction {
 }
 
 ///|
-fn X690Construction::to_int(self : X690Construction) -> Int {
+fn X690Construction::to_int(self : X690Construction) -> Int32 {
   match self {
     Primitive => 0
     Constructed => 1
@@ -46,7 +48,7 @@ fn X690Construction::to_int(self : X690Construction) -> Int {
 }
 
 ///|
-fn X690Class::from_int(value : Int) -> X690Class {
+fn X690Class::from_int(value : Int32) -> X690Class {
   match value {
     0 => Universal
     1 => Application
@@ -57,7 +59,7 @@ fn X690Class::from_int(value : Int) -> X690Class {
 }
 
 ///|
-fn X690Class::to_int(self : X690Class) -> Int {
+fn X690Class::to_int(self : X690Class) -> Int32 {
   match self {
     Universal => 0
     Application => 1
@@ -67,6 +69,7 @@ fn X690Class::to_int(self : X690Class) -> Int {
 }
 
 ///|
+#derive(Debug)
 pub(all) enum X690Type {
   Boolean
   Integer
@@ -103,10 +106,10 @@ pub(all) enum X690Type {
   Duration
   OID_IRI
   Relative_OID_IRI
-} derive(Show)
+}
 
 ///|
-fn X690Type::from_int(value : Int) -> X690Type {
+fn X690Type::from_int(value : Int32) -> X690Type {
   match value {
     1 => Boolean
     2 => Integer
@@ -148,7 +151,7 @@ fn X690Type::from_int(value : Int) -> X690Type {
 }
 
 ///|
-fn X690Type::to_int(self : X690Type) -> Int {
+fn X690Type::to_int(self : X690Type) -> Int32 {
   match self {
     Boolean => 1
     Integer => 2
@@ -189,16 +192,17 @@ fn X690Type::to_int(self : X690Type) -> Int {
 }
 
 ///|
+#derive(Debug)
 pub(all) struct X690 {
   tag : X690Type
   construction : X690Construction
   class : X690Class
   content : Bytes
-} derive(Show)
+}
 
 ///|
 priv struct Tag {
-  tag : Int
+  tag : Int32
   class : X690Class
   construction : X690Construction
 }
@@ -206,13 +210,13 @@ priv struct Tag {
 ///|
 priv enum State {
   Init
-  Tag(ty~ : Int, X690Construction, X690Class)
-  Length(Tag, mut len~ : Int, mut cnt~ : Int?)
-  Content(Tag, @buffer.Buffer, mut len~ : Int?, mut end_cnt~ : Int)
+  Tag(ty~ : Int32, X690Construction, X690Class)
+  Length(Tag, mut len~ : Int32, mut cnt~ : Int32?)
+  Content(Tag, @buffer.Buffer, mut len~ : Int32?, mut end_cnt~ : Int32)
 }
 
 ///|
-fn variable_length_encoding(buffer : @buffer.Buffer, number : UInt) -> Unit {
+fn variable_length_encoding(buffer : @buffer.Buffer, number : UInt32) -> Unit {
   let number = number
   let len = 32 - number.clz()
   let mod = len % 7
@@ -221,41 +225,30 @@ fn variable_length_encoding(buffer : @buffer.Buffer, number : UInt) -> Unit {
     buffer.write_byte(number.to_byte())
     return
   } else if mod != 0 {
-    buffer.write_byte(((number >> (n * 7)) | 0b1000_0000) |> UInt::to_byte)
+    buffer.write_byte(((number >> (n * 7)) | 0b1000_0000) |> UInt32::to_byte)
   }
   for i = n - 1; i > 0; i = i - 1 {
     buffer.write_byte(
-      (((number >> (i * 7)) & 0b111_1111) | 0b1000_0000) |> UInt::to_byte,
+      (((number >> (i * 7)) & 0b111_1111) | 0b1000_0000) |> UInt32::to_byte,
     )
-  } else {
-    buffer.write_byte(((number & 0b111_1111) | 0b0000_0000) |> UInt::to_byte)
   }
+  buffer.write_byte((number & 0b111_1111).to_byte())
 }
 
 ///|
 test "variable length encoding" {
-  let buffer = @buffer.new()
+  let buffer = Buffer()
   variable_length_encoding(buffer, 311)
-  inspect(
-    buffer.to_bytes(),
-    content=(
-      #|b"\x82\x37"
-    ),
-  )
-  let buffer = @buffer.new()
+  assert_eq(buffer.to_bytes(), b"\x82\x37")
+  let buffer = Buffer()
   variable_length_encoding(buffer, 50)
-  inspect(
-    buffer.to_bytes(),
-    content=(
-      #|b"\x32"
-    ),
-  )
+  assert_eq(buffer.to_bytes(), b"\x32")
 }
 
 ///|
-pub fn oid_to_bytes(tree : Array[Int]) -> Bytes {
-  let buffer = @buffer.new()
-  guard tree is [first, second, .. rest]
+pub fn oid_to_bytes(tree : Array[Int32]) -> Bytes {
+  let buffer = Buffer()
+  guard! tree is [first, second, .. rest]
   buffer.write_byte((first * 40 + second).to_byte())
   for value in rest {
     variable_length_encoding(buffer, value.reinterpret_as_uint())
@@ -266,20 +259,20 @@ pub fn oid_to_bytes(tree : Array[Int]) -> Bytes {
 ///|
 /// Assuming length is definite
 pub fn X690::to_bytes(self : X690) -> Bytes {
-  let buffer = @buffer.new()
+  let buffer = Buffer()
   if self.tag.to_int() < 30 {
     buffer.write_byte(
       (self.tag.to_int() |
       (self.construction.to_int() << 5) |
       (self.class.to_int() << 6))
-      |> Int::to_byte,
+      |> Int32::to_byte,
     )
   } else {
     buffer.write_byte(
       (0b0001_1111 |
       (self.construction.to_int() << 5) |
       (self.class.to_int() << 6))
-      |> Int::to_byte,
+      |> Int32::to_byte,
     )
     variable_length_encoding(buffer, self.tag.to_int().reinterpret_as_uint())
   }
@@ -296,7 +289,7 @@ pub fn X690::to_bytes(self : X690) -> Bytes {
       buffer.write_byte(((length >> (i * 8)) & 0xff).to_byte())
     }
   }
-  buffer.write_bytes(self.content)
+  buffer.write_bytesview(self.content)
   buffer.to_bytes()
 }
 
@@ -308,61 +301,41 @@ test "OID and x690 to bytes" {
     class: Universal,
     content: oid_to_bytes([1, 2, 840, 113549, 1, 1]),
   }
-  inspect(
-    pkcs_1.to_bytes(),
-    content=(
-      #|b"\x06\x08\x2a\x86\x48\x86\xf7\x0d\x01\x01"
-    ),
-  )
+  assert_eq(pkcs_1.to_bytes(), b"\x06\x08\x2a\x86\x48\x86\xf7\x0d\x01\x01")
 }
 
 ///|
 pub fn X690::from_iter(bytes : Iter[Byte]) -> Iter[X690] {
-  Iter::new(fn(f) {
+  Iter(fn() {
     let mut state = Init
     for byte in bytes {
       match state {
         Init => {
           let byte = byte.to_int()
-          let construction = if (byte & 0b0010_0000) == 0 {
-            Primitive
-          } else {
-            Constructed
-          }
-          let class = match byte >> 6 {
-            0 => Universal
-            1 => Application
-            2 => ContextSpecific
-            3 => Private
-            _ => break IterEnd
-          }
+          let construction = X690Construction::from_int((byte >> 5) & 1)
+          let class = X690Class::from_int(byte >> 6)
           let tag = byte & 0b0001_1111
           if tag == 0b0001_1111 {
             state = Tag(ty=0, construction, class)
           } else {
-            state = Length({ tag, construction, class }, len=0, cnt=None)
+            state = Length({ tag, construction, class, }, len=0, cnt=None)
           }
         }
         Tag(ty~, construction, class) => {
           let ty = (ty << 7) | (byte.to_int() & 0b0111_1111)
           if (byte.to_int() & 0b1000_0000) == 0 {
-            state = Length({ tag: ty, construction, class }, len=0, cnt=None)
+            state = Length({ tag: ty, construction, class, }, len=0, cnt=None)
           } else {
             state = Tag(ty~, construction, class)
           }
         }
         Length(tag, cnt=None, ..) as len_state =>
           if (byte.to_int() & 0b1000_0000) == 0 {
-            state = Content(
-              tag,
-              @buffer.new(),
-              len=Some(byte.to_int()),
-              end_cnt=0,
-            )
+            state = Content(tag, Buffer(), len=Some(byte.to_int()), end_cnt=0)
           } else {
             let n = byte.to_int() & 0b0111_1111
             if n == 0 {
-              state = Content(tag, @buffer.new(), len=None, end_cnt=0)
+              state = Content(tag, Buffer(), len=None, end_cnt=0)
             } else {
               len_state.cnt = Some(n)
             }
@@ -371,28 +344,19 @@ pub fn X690::from_iter(bytes : Iter[Byte]) -> Iter[X690] {
           len_state.len = (len << 8) | byte.to_int()
           len_state.cnt = Some(n - 1)
           if n == 1 {
-            state = Content(
-              tag,
-              @buffer.new(),
-              len=Some(len_state.len),
-              end_cnt=0,
-            )
+            state = Content(tag, Buffer(), len=Some(len_state.len), end_cnt=0)
           }
         }
         Content(tag, buf, len=None, ..) as content_state =>
           if byte == b'\x00' {
             content_state.end_cnt += 1
             if content_state.end_cnt == 2 {
-              if f({
-                  tag: tag.tag |> X690Type::from_int,
-                  construction: tag.construction,
-                  class: tag.class,
-                  content: buf.to_bytes(),
-                }) ==
-                IterEnd {
-                return IterEnd
-              }
-              state = Init
+              return Some({
+                tag: tag.tag |> X690Type::from_int,
+                construction: tag.construction,
+                class: tag.class,
+                content: buf.to_bytes(),
+              })
             }
           } else {
             buf.write_byte(byte)
@@ -401,22 +365,17 @@ pub fn X690::from_iter(bytes : Iter[Byte]) -> Iter[X690] {
           buf.write_byte(byte)
           content_state.len = Some(len - 1)
           if len == 1 {
-            if f({
-                tag: tag.tag |> X690Type::from_int,
-                construction: tag.construction,
-                class: tag.class,
-                content: buf.to_bytes(),
-              }) ==
-              IterEnd {
-              return IterEnd
-            }
-            state = Init
+            return Some({
+              tag: tag.tag |> X690Type::from_int,
+              construction: tag.construction,
+              class: tag.class,
+              content: buf.to_bytes(),
+            })
           }
         }
       }
-    } else {
-      IterContinue
     }
+    None
   })
 }
 
@@ -449,17 +408,19 @@ test "decode pem file" {
     #|N53L9QKBgQCZd0K6RFhhdJW+Eh7/aIk8m8Cho4Im5vFOFrn99e4HKYF5BJnoQp4p
     #|1QTLMs2C3hQXdJ49LTLp0xr77zPxNWUpoN4XBwqDWL0t0MYkRZFoCAG7Jy2Pgegv
     #|uOuIr6NHfdgGBgOTeucG+mPtADsLYurEQuUlfkl5hR7LgwF+3q8bHQ==
-  guard (key.split("\n")
+  guard! (key.split("\n")
     |> @codec.base64_decode
     |> X690::from_iter
     |> Iter::collect)
     is [sequence]
-  guard (sequence.content.iter()
+  guard! (sequence.content.iter()
     |> X690::from_iter
-    |> Iter::map(value => match value {
-      { tag: Integer, construction: Primitive, class: Universal, content } =>
-        BigInt::from_octets(content)
-      _ => panic()
+    |> Iter::map(value => {
+      match value {
+        { tag: Integer, construction: Primitive, class: Universal, content, } =>
+          BigInt::from_octets(content)
+        _ => panic()
+      }
     })
     |> Iter::collect)
     is [

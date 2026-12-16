@@ -1,0 +1,17 @@
+name = "peter-jerry-ye/utils"
+
+version = "0.4.3"
+
+import {
+  "moonbitlang/x@0.5.10",
+}
+
+readme = "README.md"
+
+repository = "https://github.com/peter-jerry-ye/utils.mbt"
+
+license = "Apache-2.0"
+
+keywords = [ "utility", "crypto", "codec" ]
+
+description = "A utility library for Moonbit. Contains some useful functions for encoding, decoding, and crypto."

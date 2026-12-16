@@ -20,7 +20,7 @@ pub(all) enum HashAlgorithm {
 }
 
 ///|
-pub fn HashAlgorithm::oid(self : HashAlgorithm) -> Array[Int] {
+pub fn HashAlgorithm::oid(self : HashAlgorithm) -> Array[Int32] {
   match self {
     MD5 => [1, 2, 840, 113549, 2, 5]
     SHA224 => [2, 16, 840, 1, 101, 3, 4, 2, 4]
@@ -31,7 +31,7 @@ pub fn HashAlgorithm::oid(self : HashAlgorithm) -> Array[Int] {
 ///|
 pub fn HashAlgorithm::oid_with_rsa_encryption(
   self : HashAlgorithm,
-) -> Array[Int] {
+) -> Array[Int32] {
   let pkcs_1 = [1, 2, 840, 113549, 1, 1]
   match self {
     MD5 => [..pkcs_1, 4]
@@ -58,8 +58,8 @@ pub fn HashAlgorithm::pkcs1_v1_5_digest_algorithms(
     class: Universal,
     construction: Constructed,
     content: {
-      let buffer = @buffer.new()
-      buffer.write_bytes(
+      let buffer = Buffer()
+      buffer.write_bytesview(
         {
           tag: ObjectIdentifier,
           construction: Primitive,
@@ -67,8 +67,8 @@ pub fn HashAlgorithm::pkcs1_v1_5_digest_algorithms(
           content: self.oid() |> oid_to_bytes,
         }.to_bytes(),
       )
-      buffer.write_bytes(
-        { tag: Null, construction: Primitive, class: Universal, content: b"" }.to_bytes(),
+      buffer.write_bytesview(
+        { tag: Null, construction: Primitive, class: Universal, content: b"", }.to_bytes(),
       )
       buffer.to_bytes()
     },

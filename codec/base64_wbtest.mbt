@@ -1,7 +1,7 @@
 ///|
 test "base64 encode" {
   fn test_str(input : String, expected : String) raise {
-    [@encoding.encode(UTF8, input)].iter()
+    [@utf8.encode(input)].iter()
     |> base64_encode
     |> String::from_iter
     |> inspect(content=expected)
@@ -18,11 +18,7 @@ test "base64 encode" {
 ///|
 test "base64 decode" {
   fn test_str(expected : String, input : String) raise {
-    let buffer = @buffer.new()
-    [input].iter()
-    |> base64_decode
-    |> Iter::each(fn(b) { buffer.write_byte(b) })
-    @encoding.decoder(UTF8).decode(buffer.contents())
+    @utf8.decode(Bytes::from_iter(base64_decode([input].iter())))
     |> inspect(content=expected)
   }
 

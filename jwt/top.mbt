@@ -16,20 +16,22 @@
 /// Create a token based on RSA256
 pub fn sign_rs256(payload : Json, private_key : String) -> String {
   // Prepare signature
-  guard (private_key
+  guard! (private_key
     .split("\n")
     .drop(1)
-    .take_while(fn(str) { not(str.has_prefix("----END")) })
+    .take_while(str => !str.has_prefix("----END"))
     |> @codec.base64_decode
     |> @crypto.X690::from_iter
     |> Iter::collect)
     is [sequence]
-  guard (sequence.content.iter()
+  guard! (sequence.content.iter()
     |> @crypto.X690::from_iter
-    |> Iter::map(value => match value {
-      { tag: Integer, construction: Primitive, class: Universal, content } =>
-        BigInt::from_octets(content)
-      _ => panic()
+    |> Iter::map(value => {
+      match value {
+        { tag: Integer, construction: Primitive, class: Universal, content, } =>
+          BigInt::from_octets(content)
+        _ => panic()
+      }
     })
     |> Iter::collect)
     is [

@@ -9,10 +9,10 @@
 // See the Mulan PSL v2 for more details.
 
 ///|
-fn to_hex_digit(value : Int) -> Char {
+fn to_hex_digit(value : Int32) -> Char {
   match value {
-    0..=9 => Int::unsafe_to_char(value + 48)
-    10..=15 => Int::unsafe_to_char(value - 10 + 65)
+    0..<=9 => Int32::unsafe_to_char(value + 48)
+    10..<=15 => Int32::unsafe_to_char(value - 10 + 65)
     _ => panic()
   }
 }
@@ -38,11 +38,11 @@ test {
 }
 
 ///|
-fn from_hex_digit(value : Char) -> Int {
+fn from_hex_digit(value : Char) -> Int32 {
   match value {
-    '0'..='9' => value.to_int() - 48
-    'a'..='f' => value.to_int() - 97 + 10
-    'A'..='F' => value.to_int() - 65 + 10
+    '0'..<='9' => value.to_int() - 48
+    'a'..<='f' => value.to_int() - 97 + 10
+    'A'..<='F' => value.to_int() - 65 + 10
     _ => panic()
   }
 }
@@ -53,14 +53,14 @@ fn from_hex_digit(value : Char) -> Int {
 /// The assumption is that the char sequence contains code points.
 pub fn[T : CharSequence] uri_encode(
   chars : T,
-  skip_gen_delims? : Bool = false,
-  skip_sub_delims? : Bool = false,
+  skip_gen_delims~ : Bool = false,
+  skip_sub_delims~ : Bool = false,
 ) -> String {
-  let result = StringBuilder::new()
+  let result = StringBuilder()
   for ch in chars {
     match ch {
       // unreserved = ALPHA / DIGIT / "-" / "." / "_" / "~"
-      'A'..='Z' | 'a'..='z' | '0'..='9' | '-' | '_' | '.' | '~' =>
+      'A'..<='Z' | 'a'..<='z' | '0'..<='9' | '-' | '_' | '.' | '~' =>
         result.write_char(ch)
       // gen-delims = ":" / "/" / "?" / "#" / "[" / "]" / "@"
       ':' | '/' | '?' | '#' | '[' | ']' | '@' =>
@@ -101,11 +101,11 @@ test {
 ///|
 pub fn[T : CharSequence] uri_decode(
   chars : T,
-  stream? : Bool = false,
+  stream~ : Bool = false,
 ) -> String raise {
   let mut buffer = 0
   let mut state = 0
-  let result = StringBuilder::new()
+  let result = StringBuilder()
   for ch in chars {
     match state {
       0 =>
@@ -119,13 +119,13 @@ pub fn[T : CharSequence] uri_decode(
       }
       2 => {
         buffer = buffer | from_hex_digit(ch)
-        result.write_char(buffer |> Int::unsafe_to_char())
+        result.write_char(buffer.unsafe_to_char())
         buffer = 0
         state = 0
       }
       _ => panic()
     }
-  } else {
+  } nobreak {
     if state == 0 || stream {
       result.to_string()
     } else {
