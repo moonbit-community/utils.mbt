@@ -12,7 +12,7 @@
 test "lookahead preserves the next element" {
   let a = @seq.T::from_array([1, 2, 3])
   assert_true(a.next() is Some(1))
-  assert_true(a.has_next())
+  assert_true(a.has_next() && a.has_next())
   assert_true(a.next() is Some(2))
   assert_true(a.next() is Some(3))
   assert_false(a.has_next())
