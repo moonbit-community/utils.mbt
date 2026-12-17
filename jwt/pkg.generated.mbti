@@ -1,8 +1,12 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "peter-jerry-ye/utils/jwt"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
-fn sign_rs256(Json, String) -> String
+pub fn sign_rs256(@json.Json, String) -> String
 
 // Errors
 
@@ -11,4 +15,3 @@ fn sign_rs256(Json, String) -> String
 // Type aliases
 
 // Traits
-

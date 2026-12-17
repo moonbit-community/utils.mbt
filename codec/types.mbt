@@ -10,55 +10,50 @@
 
 ///|
 pub(open) trait ByteSequence {
-  iter(Self) -> Iter[Byte]
+  fn iter(Self) -> Iter[Byte]
 }
 
 ///|
-fn &ByteSequence::empty() -> Iter[Byte] {
-  Iter::empty()
-}
-
-///|
-pub impl ByteSequence for Bytes with iter(self) {
+pub impl ByteSequence for Bytes with fn iter(self) {
   self.iter()
 }
 
 ///|
-pub impl ByteSequence for @buffer.Buffer with iter(self) {
+pub impl ByteSequence for @buffer.Buffer with fn iter(self) {
   self.to_bytes().iter()
 }
 
 ///|
-pub impl ByteSequence for Array[Byte] with iter(self) {
+pub impl ByteSequence for Array[Byte] with fn iter(self) {
   self.iter()
 }
 
 ///|
-pub impl ByteSequence for FixedArray[Byte] with iter(self) {
+pub impl ByteSequence for FixedArray[Byte] with fn iter(self) {
   self.iter()
 }
 
 ///|
-pub impl ByteSequence for Iter[Byte] with iter(self) {
+pub impl ByteSequence for Iter[Byte] with fn iter(self) {
   self
 }
 
 ///|
 pub(open) trait CharSequence {
-  iter(Self) -> Iter[Char]
+  fn iter(Self) -> Iter[Char]
 }
 
 ///|
-pub impl CharSequence for StringView with iter(self) {
+pub impl CharSequence for StringView with fn iter(self) {
   self.iter()
 }
 
 ///|
-pub impl CharSequence for String with iter(self) {
+pub impl CharSequence for String with fn iter(self) {
   self.iter()
 }
 
 ///|
-pub impl CharSequence for Iter[Char] with iter(self) {
+pub impl CharSequence for Iter[Char] with fn iter(self) {
   self
 }

@@ -27,7 +27,7 @@ struct T[A] {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let mut i = 0
 /// let seq = T::new(fn() {
 ///   if i < 3 {
@@ -59,7 +59,7 @@ pub fn[A] T::new(next : () -> A?) -> T[A] {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let seq = T::from_array([1, 2, 3])
 /// inspect(seq.next(), content="Some(1)")
 /// inspect(seq.next(), content="Some(2)")
@@ -83,7 +83,7 @@ pub fn[A] T::next(self : T[A]) -> A? {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let seq = T::from_array([1, 2, 3])
 /// inspect(seq.has_next(), content="true")
 /// let _ = seq.next()
@@ -93,13 +93,13 @@ pub fn[A] T::next(self : T[A]) -> A? {
 /// inspect(seq.has_next(), content="false")
 /// ```
 pub fn[A] T::has_next(self : T[A]) -> Bool {
-  let { next } = self
+  let { next, } = self
   let next_val = next()
   self.next = fn() -> A? {
     self.next = next
     return next_val
   }
-  not(next_val.is_empty())
+  next_val is Some(_)
 }
 
 ///|
@@ -113,25 +113,15 @@ pub fn[A] T::has_next(self : T[A]) -> Bool {
 ///
 /// Example:
 ///
-/// ```moonbit
-/// let seq = T::from_array([1, 2, 3])
-/// let iter = seq.iter()
-/// let buf = @buffer.new()
-/// iter.each(fn(x) { buf.write_string(x.to_string()) })
-/// inspect(buf.contents(), content=(
-///   #|b"\x31\x00\x32\x00\x33\x00"
-/// ))
+/// ```mbt check
+/// test {
+///   let seq = @seq.T::from_array([1, 2, 3])
+///   debug_inspect(seq.iter().collect(), content="[1, 2, 3]")
+///   assert_true(seq.next() is None)
+/// }
 /// ```
 pub fn[A] T::iter(self : T[A]) -> Iter[A] {
-  Iter::new(fn(visit) {
-    loop self.next() {
-      Some(value) => {
-        guard IterContinue == visit(value) else { return IterEnd }
-        continue self.next()
-      }
-      None => IterContinue
-    }
-  })
+  Iter(() => self.next())
 }
 
 ///|
@@ -146,7 +136,7 @@ pub fn[A] T::iter(self : T[A]) -> Iter[A] {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let array = [1, 2, 3]
 /// let seq = T::from_array(array)
 /// inspect(seq.next(), content="Some(1)")

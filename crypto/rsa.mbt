@@ -18,12 +18,12 @@
 pub(all) struct RSAPubKey {
   modulus : BigInt
   exponent : BigInt
-  length : Int
+  length : Int32
 }
 
 ///|
 pub(all) enum RSAPrivKey {
-  Pair(modulus~ : BigInt, exponent~ : BigInt, length~ : Int)
+  Pair(modulus~ : BigInt, exponent~ : BigInt, length~ : Int32)
   Quintuple(
     factor1~ : BigInt,
     factor2~ : BigInt,
@@ -31,7 +31,7 @@ pub(all) enum RSAPrivKey {
     exponent2~ : BigInt,
     coefficient~ : BigInt,
     triplets~ : Array[(BigInt, BigInt, BigInt)],
-    length~ : Int
+    length~ : Int32,
   )
 }
 
@@ -39,7 +39,7 @@ pub(all) enum RSAPrivKey {
 pub fn rsassa_pkcs1_v1_5_sign(
   bytes : Iter[Byte],
   priv_key : RSAPrivKey,
-  hash? : HashAlgorithm = SHA256,
+  hash~ : HashAlgorithm = SHA256,
 ) -> BigInt {
   match priv_key {
     Pair(modulus~, exponent~, length~) => {
@@ -54,7 +54,7 @@ pub fn rsassa_pkcs1_v1_5_sign(
       exponent2=dQ,
       coefficient=qInv,
       triplets~,
-      length~
+      length~,
     ) => {
       let padded = emsa_pkcs1_v1_5(bytes, length / 8, hash~)
       let hex = BigInt::from_octets(padded)
@@ -87,8 +87,8 @@ pub fn rsassa_pkcs1_v1_5_verify(
   modulus : BigInt,
   exponent : BigInt,
   signature : BigInt,
-  hash? : HashAlgorithm = SHA256,
-  length? : Int = 2048,
+  hash~ : HashAlgorithm = SHA256,
+  length~ : Int32 = 2048,
 ) -> Bool {
   let padded = emsa_pkcs1_v1_5(bytes, length / 8, hash~)
   let number = BigInt::from_octets(padded)
@@ -99,8 +99,8 @@ pub fn rsassa_pkcs1_v1_5_verify(
 ///|
 fn emsa_pkcs1_v1_5(
   message : Iter[Byte],
-  emLen : Int,
-  hash? : HashAlgorithm = SHA256,
+  emLen : Int32,
+  hash~ : HashAlgorithm = SHA256,
 ) -> Bytes {
   let h = hash.hash(message)
   let digest_info : X690 = {
@@ -108,9 +108,9 @@ fn emsa_pkcs1_v1_5(
     class: Universal,
     construction: Constructed,
     content: {
-      let buffer = @buffer.new()
-      buffer.write_bytes(hash.pkcs1_v1_5_digest_algorithms().to_bytes())
-      buffer.write_bytes(
+      let buffer = Buffer()
+      buffer.write_bytesview(hash.pkcs1_v1_5_digest_algorithms().to_bytes())
+      buffer.write_bytesview(
         {
           tag: OctetString,
           construction: Primitive,

@@ -13,13 +13,13 @@
 // limitations under the License.
 
 ///|
-fn index_to_char(index : Int, url_safe : Bool) -> Char {
+fn index_to_char(index : Int32, url_safe : Bool) -> Char {
   if index < 26 {
-    Int::unsafe_to_char(index + 65)
+    Int32::unsafe_to_char(index + 65)
   } else if index < 52 {
-    Int::unsafe_to_char(index - 26 + 97)
+    Int32::unsafe_to_char(index - 26 + 97)
   } else if index < 62 {
-    Int::unsafe_to_char(index - 52 + 48)
+    Int32::unsafe_to_char(index - 52 + 48)
   } else if index == 62 {
     if url_safe {
       '-'
@@ -34,7 +34,7 @@ fn index_to_char(index : Int, url_safe : Bool) -> Char {
 }
 
 ///|
-fn char_to_index(char : Char, url_safe : Bool) -> Int {
+fn char_to_index(char : Char, url_safe : Bool) -> Int32 {
   let code = char.to_int()
   if code >= 65 && code <= 90 {
     code - 65
@@ -57,23 +57,23 @@ fn char_to_index(char : Char, url_safe : Bool) -> Int {
 
 ///|
 struct Base64Encoder {
-  mut i : Int
-  mut buffer : Int
+  mut i : Int32
+  mut buffer : Int32
 }
 
 ///|
 pub fn Base64Encoder::new() -> Base64Encoder {
-  { i: 0, buffer: 0 }
+  { i: 0, buffer: 0, }
 }
 
 ///|
 pub fn[T : ByteSequence] Base64Encoder::encode(
   self : Base64Encoder,
   bytes : T,
-  url_safe? : Bool = false,
-  padding? : Bool = false,
+  url_safe~ : Bool = false,
+  padding~ : Bool = false,
 ) -> Array[Char] {
-  let result = Array::new()
+  let result = []
   for byte in bytes {
     let byte = byte.to_int()
     match self.i % 3 {
@@ -118,44 +118,32 @@ pub fn[T : ByteSequence] Base64Encoder::encode(
 /// Encode binary to ascii text following Base64 defined in RFC 4648
 pub fn[T : ByteSequence] base64_encode(
   bytes : Iter[T],
-  url_safe? : Bool = false,
+  url_safe~ : Bool = false,
 ) -> Iter[Char] {
-  Iter::new(fn(f) {
-    let state = Base64Encoder::new()
-    for chunk in bytes {
-      for ch in state.encode(chunk.iter(), url_safe~) {
-        if f(ch) == IterEnd {
-          return IterEnd
-        }
-      }
-    } else {
-      for ch in state.encode(&ByteSequence::empty(), url_safe~, padding=true) {
-        if f(ch) == IterEnd {
-          return IterEnd
-        }
-      } else {
-        IterContinue
-      }
-    }
+  let state = Base64Encoder::new()
+  // Defer flushing until every input chunk has been pulled.
+  let tail = [|()|].flat_map(_ => {
+    state.encode(b"", url_safe~, padding=true).iter()
   })
+  bytes.flat_map(chunk => state.encode(chunk, url_safe~).iter()).concat(tail)
 }
 
 ///|
 struct Base64Decoder {
-  mut i : Int
-  mut buffer : Int
+  mut i : Int32
+  mut buffer : Int32
 }
 
 ///|
 pub fn Base64Decoder::new() -> Base64Decoder {
-  { i: 0, buffer: 0 }
+  { i: 0, buffer: 0, }
 }
 
 ///|
 pub fn[T : CharSequence] Base64Decoder::decode(
   self : Base64Decoder,
   input : T,
-  url_safe? : Bool = false,
+  url_safe~ : Bool = false,
 ) -> Array[Byte] {
   let result = []
   for ch in input {
@@ -193,21 +181,11 @@ pub fn[T : CharSequence] Base64Decoder::decode(
 ///|
 /// Decode ascii text to binary following Base64 defined in RFC 4648
 ///
-/// If the string is not padded correctly, an empty `Bytes` will be returned
+/// Accepts unpadded input; this is not a strict validator.
 pub fn[T : CharSequence] base64_decode(
   input : Iter[T],
-  url_safe? : Bool = false,
+  url_safe~ : Bool = false,
 ) -> Iter[Byte] {
   let state = Base64Decoder::new()
-  Iter::new(fn(f) {
-    for ch in input {
-      for byte in state.decode(ch.iter(), url_safe~) {
-        if f(byte) == IterEnd {
-          return IterEnd
-        }
-      }
-    } else {
-      IterContinue
-    }
-  })
+  input.flat_map(chunk => state.decode(chunk, url_safe~).iter())
 }

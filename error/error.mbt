@@ -13,7 +13,10 @@
 // limitations under the License.
 
 ///|
-priv suberror Reraise (String, Error?)
+#derive(Debug)
+priv suberror Reraise {
+  Reraise((String, Error?))
+}
 
 ///|
 #callsite(autofill(loc))
@@ -30,8 +33,8 @@ pub fn[A] reraise(e : Error, loc~ : SourceLoc) -> A raise {
         ),
       )
     Failure(msg) =>
-      lexmatch msg {
-        (prefix, "FAILED", rest) =>
+      match msg.split_once("FAILED") {
+        Some((prefix, rest)) =>
           raise Reraise(
             (
               (
@@ -81,20 +84,20 @@ pub fn[A] fail(message : String, loc~ : SourceLoc) -> A raise {
 }
 
 ///|
-impl Show for Reraise with output(error, logger) {
-  guard error is Reraise((msg, cause))
-  logger.write_string(msg + "\n")
-  if cause is Some(error) {
-    logger.write_string("Caused by: \{error}\n")
-  }
-}
-
-///|
-test {
-  fail("asdf") catch {
-    e =>
-      reraise(e) catch {
-        e => reraise(e) catch { e => fail_with("Oh, my test failed", e) }
-      }
+test "reraising adds locations and preserves the cause" {
+  try {
+    let _ : Unit = fail("inner") catch {
+      e => fail_with("outer", e) catch { e => reraise(e) }
+    }
+  } catch {
+    Reraise((outer, Some(Reraise((inner, None))))) => {
+      assert_true(outer.contains("FAILED: outer"))
+      assert_true(inner.contains("FAILED: inner"))
+      assert_eq(outer.split("  at ").count(), 3)
+      assert_eq(inner.split("  at ").count(), 2)
+    }
+    _ => fail("expected nested causes")
+  } noraise {
+    _ => fail("expected an error")
   }
 }

@@ -24,11 +24,10 @@ pub fn hmac(
   // TODO: it may not be 64 for all hash algorithms
   let b = 64
   let k = if secret.length() > b { hash.hash(secret.iter()) } else { secret }
-  let ipad = (k.iter() + Bytes::new(b - k.length()).iter())
-    |> Iter::map(fn(i) { i ^ b'\x36' })
+  let padding = Bytes::make(b - k.length(), 0)
+  let ipad = (k.iter() + padding.iter()) |> Iter::map(fn(i) { i ^ b'\x36' })
   let out = hash.hash(ipad + content)
-  let opad = (k.iter() + Bytes::new(b - k.length()).iter())
-    |> Iter::map(fn(i) { i ^ b'\x5C' })
+  let opad = (k.iter() + padding.iter()) |> Iter::map(fn(i) { i ^ b'\x5C' })
   hash.hash(opad + out.iter())
 }
 
@@ -41,7 +40,8 @@ test "hmac" {
       secret=b"666",
     )
     |> BigInt::from_octets
-    |> BigInt::to_hex,
+    |> BigInt::to_string(radix=16)
+    |> String::to_upper,
     content="76320C555FF8979F16DF9539E53D4B69",
   )
   inspect(
@@ -51,7 +51,8 @@ test "hmac" {
       secret=b"12345678901234567890123456789012",
     )
     |> BigInt::from_octets
-    |> BigInt::to_hex,
+    |> BigInt::to_string(radix=16)
+    |> String::to_upper,
     content="870650B1A3FDB1318C93CCAFAC0F248DC356414E9FEADF5E0F268FCF",
   )
   inspect(
@@ -61,7 +62,8 @@ test "hmac" {
       secret=b"I am a secret",
     )
     |> BigInt::from_octets
-    |> BigInt::to_hex,
+    |> BigInt::to_string(radix=16)
+    |> String::to_upper,
     content="B7F4909B7EEE9F77A34BB0144864222B8AB6AE3CE1500161BAEBED411AA451EA",
   )
 }

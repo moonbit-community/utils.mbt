@@ -9,28 +9,30 @@
 // See the Mulan PSL v2 for more details.
 
 ///|
-test {
-  let a = T::from_array([1, 2, 3])
-  inspect(a.next(), content="Some(1)")
-  if a.has_next() {
-    inspect(a.next(), content="Some(2)")
-  }
-  inspect(a.next(), content="Some(3)")
-  let b = Immut::from_array([1, 2, 3])
-  inspect(b.next(), content="Some(1)")
-  if b.has_next() {
-    inspect(b.next(), content="Some(1)")
-  }
-  inspect(b.next(), content="Some(1)")
+test "lookahead preserves the next element" {
+  let a = @seq.T::from_array([1, 2, 3])
+  assert_true(a.next() is Some(1))
+  assert_true(a.has_next())
+  assert_true(a.next() is Some(2))
+  assert_true(a.next() is Some(3))
+  assert_false(a.has_next())
+  assert_true(a.next() is None)
+  let b = @seq.Immut::from_array([1, 2, 3])
+  assert_true(b.next() is Some(1))
+  assert_true(b.has_next())
+  assert_true(b.next() is Some(1))
   let c = b.step()
-  inspect(c.next(), content="Some(2)")
-  inspect(b.next(), content="Some(1)")
+  assert_true(c.next() is Some(2))
+  assert_true(b.next() is Some(1))
 }
 
 ///|
-test {
-  let a = T::from_array([1, 2, 3])
-  inspect(a.iter().collect(), content="[1, 2, 3]")
-  let b = Immut::from_array([1, 2, 3])
-  inspect(b.iter().collect(), content="[1, 2, 3]")
+test "only mutable sequences share iterator progress" {
+  let a = @seq.T::from_array([1, 2, 3])
+  debug_inspect(a.iter().collect(), content="[1, 2, 3]")
+  assert_true(a.next() is None)
+  let b = @seq.Immut::from_array([1, 2, 3])
+  debug_inspect(b.iter().collect(), content="[1, 2, 3]")
+  assert_true(b.next() is Some(1))
+  assert_false(b.step().step().step().step().has_next())
 }

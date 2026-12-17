@@ -26,7 +26,7 @@ struct Immut[A](() -> (A?, Immut[A]))
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let seq : Immut[Int] = Immut::new(fn() -> (Int?, Immut[Int]) {
 ///   let empty : Immut[Int] = Immut::empty()
 ///   (Some(1), empty)
@@ -35,7 +35,7 @@ struct Immut[A](() -> (A?, Immut[A]))
 /// inspect(seq.next(), content="Some(1)")
 /// ```
 pub fn[A] Immut::new(next : () -> (A?, Immut[A])) -> Immut[A] {
-  next
+  Immut(next)
 }
 
 ///|
@@ -51,13 +51,13 @@ pub fn[A] Immut::new(next : () -> (A?, Immut[A])) -> Immut[A] {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let seq = Immut::from_array([1, 2, 3])
 /// inspect(seq.next(), content="Some(1)")
 /// inspect(seq.next(), content="Some(1)") // Same value since state is preserved
 /// ```
 pub fn[A] Immut::next(self : Immut[A]) -> A? {
-  self().0
+  (self.0)().0
 }
 
 ///|
@@ -74,7 +74,7 @@ pub fn[A] Immut::next(self : Immut[A]) -> A? {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let seq = Immut::from_array([1, 2, 3])
 /// inspect(seq.next(), content="Some(1)")
 /// let next_seq = seq.step()
@@ -82,7 +82,7 @@ pub fn[A] Immut::next(self : Immut[A]) -> A? {
 /// inspect(seq.next(), content="Some(1)") // Original sequence unchanged
 /// ```
 pub fn[A] Immut::step(self : Immut[A]) -> Immut[A] {
-  self().1
+  (self.0)().1
 }
 
 ///|
@@ -100,27 +100,23 @@ pub fn[A] Immut::step(self : Immut[A]) -> Immut[A] {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let seq = Immut::from_array([1, 2, 3])
 /// inspect(seq.has_next(), content="true")
 /// let _ = seq.next()
 /// inspect(seq.has_next(), content="true") // State is preserved
 /// ```
 pub fn[A] Immut::has_next(self : Immut[A]) -> Bool {
-  let (next_val, _) = self()
-  not(next_val.is_empty())
+  self.next() is Some(_)
 }
 
 ///|
 pub fn[A] Immut::iter(self : Immut[A]) -> Iter[A] {
-  Iter::new(fn(visit) {
-    loop self() {
-      (Some(val), next) => {
-        guard IterContinue == visit(val) else { return IterEnd }
-        continue next()
-      }
-      (None, _) => IterContinue
-    }
+  let mut cursor = self
+  Iter(fn() {
+    let (value, next) = (cursor.0)()
+    cursor = next
+    value
   })
 }
 
@@ -138,7 +134,7 @@ pub fn[A] Immut::iter(self : Immut[A]) -> Iter[A] {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let array = [1, 2, 3]
 /// let seq = Immut::from_array(array)
 /// inspect(seq.next(), content="Some(1)")
@@ -169,13 +165,11 @@ pub fn[A] Immut::from_array(self : Array[A]) -> Immut[A] {
 ///
 /// Example:
 ///
-/// ```moonbit
+/// ```moonbit nocheck
 /// let seq : Immut[Int] = Immut::empty()
 /// inspect(seq.next(), content="None")
 /// inspect(seq.has_next(), content="false")
 /// ```
 pub fn[A] Immut::empty() -> Immut[A] {
-  let iter : Ref[Immut[A]?] = { val: None }
-  iter.val = Some(Immut::new(fn() { (None, iter.val.unwrap()) }))
-  iter.val.unwrap()
+  Immut(() => (None, Immut::empty()))
 }

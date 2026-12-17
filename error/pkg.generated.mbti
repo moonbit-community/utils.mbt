@@ -1,15 +1,15 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "peter-jerry-ye/utils/error"
 
 // Values
 #callsite(autofill(loc))
-fn[A] fail(String, loc~ : SourceLoc) -> A raise
+pub fn[A] fail(String, loc~ : SourceLoc) -> A raise
 
 #callsite(autofill(loc))
-fn[A] fail_with(String, Error, loc~ : SourceLoc) -> A raise
+pub fn[A] fail_with(String, Error, loc~ : SourceLoc) -> A raise
 
 #callsite(autofill(loc))
-fn[A] reraise(Error, loc~ : SourceLoc) -> A raise
+pub fn[A] reraise(Error, loc~ : SourceLoc) -> A raise
 
 // Errors
 
@@ -18,4 +18,3 @@ fn[A] reraise(Error, loc~ : SourceLoc) -> A raise
 // Type aliases
 
 // Traits
-
