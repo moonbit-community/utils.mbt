@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "peter-jerry-ye/utils/crypto"
+package "moonbit-community/utils/crypto"
 
 import {
   "moonbitlang/core/bigint",

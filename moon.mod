@@ -1,4 +1,4 @@
-name = "peter-jerry-ye/utils"
+name = "moonbit-community/utils"
 
 version = "0.4.3"
 
@@ -8,7 +8,7 @@ import {
 
 readme = "README.md"
 
-repository = "https://github.com/peter-jerry-ye/utils.mbt"
+repository = "https://github.com/moonbit-community/utils.mbt"
 
 license = "Apache-2.0"
 

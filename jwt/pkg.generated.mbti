@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "peter-jerry-ye/utils/jwt"
+package "moonbit-community/utils/jwt"
 
 import {
   "moonbitlang/core/json",
