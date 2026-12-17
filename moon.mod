@@ -1,4 +1,4 @@
-name = "peter-jerry-ye/utils"
+name = "moonbit-community/utils"
 
 version = "0.4.3"
 

@@ -1,17 +1,17 @@
 # Utility library for MoonBit (work in progress)
 
-Add `peter-jerry-ye/utils` with `moon add`, then import the packages you need
+After publication, add `moonbit-community/utils` with `moon add`, then import the packages you need
 in `moon.pkg`. There is no root package.
 
 | Package | Purpose |
 | --- | --- |
-| `peter-jerry-ye/utils/codec` | Chunked Base64 and URI escaping |
-| `peter-jerry-ye/utils/seq` | Mutable and immutable sequences |
-| `peter-jerry-ye/utils/error` | Add source locations and causes to errors |
-| `peter-jerry-ye/utils/crypto` | Hashes, HMAC, RSA and X.690 utilities |
-| `peter-jerry-ye/utils/jwt` | RS256 signing |
+| `moonbit-community/utils/codec` | Chunked Base64 and URI escaping |
+| `moonbit-community/utils/seq` | Mutable and immutable sequences |
+| `moonbit-community/utils/error` | Add source locations and causes to errors |
+| `moonbit-community/utils/crypto` | Hashes, HMAC, RSA and X.690 utilities |
+| `moonbit-community/utils/jwt` | RS256 signing |
 
-For example, with `peter-jerry-ye/utils/codec` imported:
+For example, with `moonbit-community/utils/codec` imported:
 
 ```mbt
 test {

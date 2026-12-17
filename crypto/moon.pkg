@@ -1,6 +1,6 @@
 import {
   "moonbitlang/core/buffer",
-  "peter-jerry-ye/utils/codec",
+  "moonbit-community/utils/codec",
   "moonbitlang/x/crypto" @xcrypto,
 }
 

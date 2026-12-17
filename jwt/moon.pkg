@@ -1,5 +1,5 @@
 import {
-  "peter-jerry-ye/utils/codec",
-  "peter-jerry-ye/utils/crypto",
+  "moonbit-community/utils/codec",
+  "moonbit-community/utils/crypto",
   "moonbitlang/x/encoding",
 }
