@@ -93,8 +93,9 @@ pub fn[A] T::next(self : T[A]) -> A? {
 /// inspect(seq.has_next(), content="false")
 /// ```
 pub fn[A] T::has_next(self : T[A]) -> Bool {
+  let next_val = self.next()
+  // A previous lookahead may have restored the underlying producer.
   let { next, } = self
-  let next_val = next()
   self.next = fn() -> A? {
     self.next = next
     return next_val
